@@ -1,0 +1,38 @@
+name: Veille Horlogère Quotidienne
+
+on:
+  schedule:
+    # 17h00 UTC = 18h00 heure suisse en hiver (CET) / 19h00 en été (CEST)
+    - cron: '0 17 * * *'
+  workflow_dispatch: # Permet aussi de lancer la recherche manuellement en 1 clic
+
+permissions:
+  contents: write
+
+jobs:
+  run-watch-finder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Exécuter l'analyse IA Gemini & mettre à jour data.json
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python watch_finder.py
+
+      - name: Publier data.json mis à jour
+        run: |
+          git config user.name "Kura Sourcing Bot"
+          git config user.email "bot@kuravintage.ch"
+          git add data.json
+          git diff --staged --quiet || git commit -m "chore: mise à jour veille horlogère $(date -u +'%Y-%m-%d')"
+          git push
